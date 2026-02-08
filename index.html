@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPS + OpenStreetMap</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-o8U5L3oT1a4J6bLwE1nKzY0S3Q0zJ7j3Qk1J0zF8gHg="
+    crossorigin=""
+  />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    #map {
+      flex: 1;
+    }
+
+    #info {
+      padding: 12px;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      z-index: 1000;
+    }
+
+    button {
+      padding: 10px 14px;
+      font-size: 16px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="info">
+    <button id="startBtn">Start Tracking GPS</button>
+    <span id="status">Waiting...</span>
+  </div>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+  <script>
+    const map = L.map('map').setView([0, 0], 2);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker = null;
+    let watchId = null;
+
+    const statusEl = document.getElementById('status');
+    const startBtn = document.getElementById('startBtn');
+
+    function onLocation(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      statusEl.textContent = `Lat: ${lat.toFixed(6)} | Lon: ${lon.toFixed(6)}`;
+
+      if (!marker) {
+        marker = L.marker([lat, lon]).addTo(map);
+        map.setView([lat, lon], 16);
+      } else {
+        marker.setLatLng([lat, lon]);
+      }
+    }
+
+    function onError(err) {
+      statusEl.textContent = `Error: ${err.message}`;
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation not supported";
+        return;
+      }
+
+      statusEl.textContent = "Requesting GPS...";
+
+
+      navigator.permissions && navigator.permissions.query({name:'geolocation'})
+  .then(function(permissionStatus) {
+    console.log('geolocation permission state is ', permissionStatus.state);
+  });
+
+      // Real-time tracking
+      watchId = navigator.geolocation.watchPosition(onLocation, onError, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 10000
+      });
+    });
+  </script>
+</body>
+</html>
